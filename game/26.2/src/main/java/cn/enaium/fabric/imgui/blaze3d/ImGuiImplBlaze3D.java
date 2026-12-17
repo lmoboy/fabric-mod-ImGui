@@ -16,6 +16,7 @@
 
 package cn.enaium.fabric.imgui.blaze3d;
 
+import cn.enaium.fabric.imgui.TextureBindings;
 import cn.enaium.fabric.imgui.mixin.RenderPassMixin;
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.IndexType;
@@ -83,6 +84,7 @@ public class ImGuiImplBlaze3D {
      * Must be called each frame before rendering.
      */
     public void newFrame() {
+        TextureBindings.INSTANCE.clearStale();
         if (renderPipeline == null) {
             createPipeline();
         } else if (compiledPipeline != null && !compiledPipeline.isValid()) {
@@ -297,7 +299,6 @@ public class ImGuiImplBlaze3D {
         final var area = ((RenderPassMixin) renderPass).imgui$getRenderArea();
         renderPass.setPipeline(renderPipeline);
         renderPass.setUniform("ProjMtx", projMatrixUniform);
-        renderPass.bindTexture("Texture", fontTextureView, fontSampler);
 
         final float clipOffX = drawData.getDisplayPosX();
         final float clipOffY = drawData.getDisplayPosY();
@@ -334,6 +335,14 @@ public class ImGuiImplBlaze3D {
                 final Scissor clip = Scissor.clip(clipMinX, clipMinY, clipMaxX, clipMaxY,
                         area.width(), area.height());
                 if (clip == null) continue;
+                long textureId = drawData.getCmdListCmdBufferTextureId(n, cmdI);
+                if (textureId == 1) {
+                    renderPass.bindTexture("Texture", fontTextureView, fontSampler);
+                } else {
+                    var binding = TextureBindings.INSTANCE.getTexture(textureId);
+                    if (binding == null) continue;
+                    renderPass.bindTexture("Texture", binding.textureView(), binding.sampler());
+                }
                 renderPass.enableScissor(area.x() + clip.x(), area.y() + clip.y(), clip.width(), clip.height());
 
                 final int elemCount = drawData.getCmdListCmdBufferElemCount(n, cmdI);

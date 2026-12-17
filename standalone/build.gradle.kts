@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "cn.enaium"
-version = "26.2-1.1.1+neo.imgui.${libs.versions.imgui.get()}"
+version = "26.2.2+neo.imgui.${libs.versions.imgui.get()}"
 repositories { mavenCentral() }
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 
