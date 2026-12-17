@@ -16,6 +16,7 @@
 
 package cn.enaium.fabric.imgui.blaze3d;
 
+import cn.enaium.fabric.imgui.mixin.RenderPassMixin;
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
@@ -292,6 +293,8 @@ public class ImGuiImplBlaze3D {
             return;
         }
 
+        // Layout dimensions may still reflect the previous window size during resize.
+        final var area = ((RenderPassMixin) renderPass).imgui$getRenderArea();
         renderPass.setPipeline(renderPipeline);
         renderPass.setUniform("ProjMtx", projMatrixUniform);
         renderPass.bindTexture("Texture", fontTextureView, fontSampler);
@@ -328,16 +331,10 @@ public class ImGuiImplBlaze3D {
                 final float clipMaxX = (reusableClipRect.z - clipOffX) * clipScaleX;
                 final float clipMaxY = (reusableClipRect.w - clipOffY) * clipScaleY;
 
-                if (clipMaxX <= clipMinX || clipMaxY <= clipMinY) {
-                    continue;
-                }
-
-                final int scissorX = (int) clipMinX;
-                final int scissorY = (int) (fbHeight - clipMaxY);
-                final int scissorW = (int) (clipMaxX - clipMinX);
-                final int scissorH = (int) (clipMaxY - clipMinY);
-
-                renderPass.enableScissor(scissorX, scissorY, scissorW, scissorH);
+                final Scissor clip = Scissor.clip(clipMinX, clipMinY, clipMaxX, clipMaxY,
+                        area.width(), area.height());
+                if (clip == null) continue;
+                renderPass.enableScissor(area.x() + clip.x(), area.y() + clip.y(), clip.width(), clip.height());
 
                 final int elemCount = drawData.getCmdListCmdBufferElemCount(n, cmdI);
                 final int idxBufferOffset = drawData.getCmdListCmdBufferIdxOffset(n, cmdI);
