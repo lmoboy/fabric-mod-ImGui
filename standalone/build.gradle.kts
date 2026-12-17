@@ -50,3 +50,8 @@ val scissorTest by tasks.registering(JavaExec::class) {
     mainClass.set("cn.enaium.fabric.imgui.blaze3d.ScissorTest")
 }
 tasks.check { dependsOn(scissorTest) }
+
+tasks.register<JavaExec>("imageTest") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("cn.enaium.fabric.imgui.ImageTest")
+}
