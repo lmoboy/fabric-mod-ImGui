@@ -26,13 +26,13 @@ import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.GpuDeviceBackend;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vulkan.VulkanDevice;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.flag.ImGuiConfigFlags;
 import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.PreferredGraphicsApi;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11C;
@@ -56,17 +56,19 @@ public class DefaultImGui extends ImGuiService {
      */
     public DefaultImGui(String id) {
         super(id);
-        if (Minecraft.getInstance().options.preferredGraphicsBackend().get() != PreferredGraphicsApi.VULKAN) {
-            imGuiImplGl3 = new ImGuiImplGl3();
-        } else {
-            imGuiImplBlaze3D = new ImGuiImplBlaze3D();
-        }
+    }
+
+    public static boolean usesVulkan() {
+        return ((GpuDeviceMixin) RenderSystem.getDevice()).getBackend() instanceof VulkanDevice;
     }
 
     @Override
     public void init(final long handle) {
         imGuiImplGlfw.init(handle, true);
-        if (imGuiImplGl3 != null) {
+        if (usesVulkan()) {
+            imGuiImplBlaze3D = new ImGuiImplBlaze3D();
+        } else {
+            imGuiImplGl3 = new ImGuiImplGl3();
             imGuiImplGl3.init();
         }
         // ImGuiImplBlaze3D is lazily initialized in newFrame()
